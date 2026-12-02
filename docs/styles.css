@@ -559,4 +559,8 @@ html { scroll-padding-top: 5rem; }
    scrolls away with the page instead of covering it. */
 @media (max-width: 20rem) {
   .site-header { position: static; }
+  html { scroll-padding-top: 0; }
 }
+
+/* A long word in a heading breaks instead of being clipped by the hero. */
+h1, h2 { overflow-wrap: break-word; }
