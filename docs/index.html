@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://www.anyopensoft.no/assets/logo-square.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20261015-compact-logo-2">
+<link rel="stylesheet" href="styles.css?v=20261202-fixes">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -22,7 +22,8 @@
 <header class="site-header">
   <div class="container header-inner">
     <a class="brand" href="#top" aria-label="ANYopenSoft — home">
-      <img class="brand-logo" src="assets/logo.svg" alt="ANYopenSoft" width="48" height="47" style="width:48px;height:auto;max-width:48px" >
+      <img class="brand-mark" src="assets/mark.svg" alt="" width="30" height="31">
+      <span class="brand-name">ANYopenSoft</span>
     </a>
     <nav aria-label="Primary">
       <ul class="nav-list">
@@ -118,18 +119,31 @@
             <li>Load definition and reporting</li>
             <li>Weight, weld and cost optimization</li>
           </ul>
+        </div>
+        <div class="product-get">
+          <div class="install" aria-label="Install ANYstructure">
+            <p class="install-title">Install</p>
+            <pre class="install-cmd"><code>python -m pip install --upgrade ANYstructure
+ANYstructure</code></pre>
+            <p class="install-meta">Python 3.13 or newer &middot; MPL-2.0 licence</p>
+            <p class="install-note">The first line installs the package from PyPI, the second starts the application.</p>
+          </div>
           <div class="product-actions">
-            <a class="btn btn-primary" href="https://github.com/audunarn/ANYstructure">Source on GitHub</a>
+            <a class="btn btn-primary" href="https://pypi.org/project/ANYstructure/">Get it on PyPI</a>
+            <a class="btn btn-outline" href="https://github.com/audunarn/ANYstructure/releases/latest">Latest release</a>
             <a class="btn btn-outline" href="https://anystructure.readthedocs.io/en/latest/">Documentation</a>
+            <a class="btn btn-outline" href="https://github.com/audunarn/ANYstructure">Source</a>
           </div>
         </div>
         <figure class="product-figure">
-          <img src="assets/anystructure.png" alt="ANYstructure application window showing a steel structure model with plate fields and rule calculation results." width="1915" height="1036" loading="lazy">
-          <figcaption>ANYstructure — structural model and rule calculations</figcaption>
+          <a class="figure-link" href="assets/anystructure.png" aria-label="Open the full-size ANYstructure screenshot">
+            <img src="assets/anystructure.png" alt="ANYstructure application window showing a steel structure model with plate fields and rule calculation results." width="1915" height="1036" loading="lazy">
+          </a>
+          <figcaption>ANYstructure — structural model and rule calculations <span class="figure-hint">Select the image for full size</span></figcaption>
         </figure>
       </article>
 
-      <article class="product product-reverse" id="anytimeseries" aria-labelledby="anytimeseries-title">
+      <article class="product" id="anytimeseries" aria-labelledby="anytimeseries-title">
         <div class="product-copy">
           <p class="eyebrow">Product 02</p>
           <h3 id="anytimeseries-title">ANYtimeseries</h3>
@@ -143,14 +157,30 @@
             <li>Statistics and plotting</li>
             <li>Interactive exploration and editing</li>
           </ul>
+        </div>
+        <div class="product-get">
+          <div class="install" aria-label="Install ANYtimeseries">
+            <p class="install-title">Install</p>
+            <pre class="install-cmd"><code>python -m pip install --upgrade anytimes
+python -m anytimes</code></pre>
+            <p class="install-meta">Python 3.8 or newer &middot; MIT licence</p>
+            <p class="install-note">No Python? The latest release includes a standalone Windows program (.exe).</p>
+          </div>
           <div class="product-actions">
-            <a class="btn btn-primary" href="https://github.com/audunarn/ANYtimeseries">Source on GitHub</a>
-            <a class="btn btn-outline" href="https://github.com/audunarn/ANYtimeseries/blob/main/docs/README.md">Documentation</a>
+            <a class="btn btn-primary" href="https://github.com/audunarn/ANYtimeseries/releases/latest">Download for Windows</a>
+            <a class="btn btn-outline" href="https://pypi.org/project/anytimes/">PyPI package</a>
+            <a class="btn btn-outline" href="https://github.com/audunarn/ANYtimeseries/blob/main/docs/README.md">Docs on GitHub</a>
+            <a class="btn btn-outline" href="https://github.com/audunarn/ANYtimeseries">Source</a>
           </div>
         </div>
         <figure class="product-figure">
-          <img src="assets/anytimeseries.png" alt="ANYtimeseries application window with an imported measurement series shown as a plotted curve alongside data tables." width="2560" height="1390" loading="lazy">
-          <figcaption>ANYtimeseries — imported data, filters and plots</figcaption>
+          <a class="figure-link" href="assets/anytimeseries.png" aria-label="Open the full-size ANYtimeseries screenshot">
+            <picture>
+              <source type="image/webp" srcset="assets/anytimeseries.webp">
+              <img src="assets/anytimeseries.png" alt="ANYtimeseries application window with an imported measurement series shown as a plotted curve alongside data tables." width="2560" height="1390" loading="lazy">
+            </picture>
+          </a>
+          <figcaption>ANYtimeseries — imported data, filters and plots <span class="figure-hint">Select the image for full size</span></figcaption>
         </figure>
       </article>
     </div>
@@ -166,24 +196,27 @@
       results.</p>
       <ul class="capability-row">
         <li class="capability">
-          <h3>Structural assessment</h3>
-          <p>Rule-based strength checks for plate fields and cylinders in
-          ANYstructure.</p>
+          <h3>Maintainer</h3>
+          <p>Developed and maintained by
+          <a href="https://github.com/audunarn">audunarn on GitHub</a>, in
+          public repositories.</p>
         </li>
         <li class="capability">
-          <h3>Optimization</h3>
-          <p>Weight, weld and cost trade-offs explored directly in the
-          structural model.</p>
+          <h3>Licences</h3>
+          <p>ANYstructure is released under MPL-2.0 and ANYtimeseries under
+          the MIT licence. The licence text is in each repository.</p>
         </li>
         <li class="capability">
-          <h3>Signal processing</h3>
-          <p>Transformations and filters applied to imported measurement data
-          in ANYtimeseries.</p>
+          <h3>Questions and bugs</h3>
+          <p>Use the issue tracker of the project:
+          <a href="https://github.com/audunarn/ANYstructure/issues">ANYstructure issues</a>
+          or
+          <a href="https://github.com/audunarn/ANYtimeseries/issues">ANYtimeseries issues</a>.</p>
         </li>
         <li class="capability">
-          <h3>Visualization</h3>
-          <p>Statistics and plots that turn raw series into reviewable
-          results.</p>
+          <h3>Releases</h3>
+          <p>Packages are published on PyPI and as GitHub releases, with
+          SHA-256 checksums for the release files.</p>
         </li>
       </ul>
     </div>
@@ -208,7 +241,7 @@
         </li>
         <li>
           <a href="https://github.com/audunarn/ANYtimeseries/blob/main/docs/README.md">ANYtimeseries documentation</a>
-          <span>Usage and reference documentation.</span>
+          <span>Usage and reference documentation, kept in the GitHub repository.</span>
         </li>
         <li>
           <a href="https://www.youtube.com/@ANYopenSoft">ANYopenSoft on YouTube</a>
@@ -222,7 +255,8 @@
 <footer class="site-footer">
   <div class="container footer-inner">
     <a class="brand" href="#top" aria-label="ANYopenSoft — back to top">
-      <img class="brand-logo" src="assets/logo.svg" alt="ANYopenSoft" width="144" height="141">
+      <img class="brand-mark" src="assets/mark.svg" alt="" width="30" height="31">
+      <span class="brand-name">ANYopenSoft</span>
     </a>
     <nav aria-label="Footer">
       <ul class="nav-list">
