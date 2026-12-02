@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://www.anyopensoft.no/assets/logo-square.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=20261202-fixes4">
+<link rel="stylesheet" href="styles.css?v=20261202-hero">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -65,24 +65,25 @@
           <path d="M180 210l120 60 60 60" stroke-dasharray="3 5" stroke-opacity="0.7"/>
         </g>
         <!-- cylinder with rulings -->
-        <g stroke="#3d5166" stroke-width="1.5" fill="none">
+        <g class="hero-static" stroke="#3d5166" stroke-width="1.5" fill="none">
           <path d="M560 170c0-22 76-40 170-40s170 18 170 40-76 40-170 40-170-18-170-40z"/>
           <path d="M560 170v200c0 22 76 40 170 40s170-18 170-40V170"/>
           <path d="M560 220c0 18 76 32 170 32s170-14 170-32M560 320c0 18 76 32 170 32s170-14 170-32"/>
           <path d="M577 152l-4 236M640 143v234M730 138v238M820 143v234M883 152l4 236" stroke-opacity="0.7"/>
         </g>
-        <g stroke="#c8f04d" fill="none" stroke-width="1.5" opacity="0.8">
+        <g class="hero-static" stroke="#c8f04d" fill="none" stroke-width="1.5" opacity="0.8">
           <path d="M730 130v280" stroke-dasharray="3 5" stroke-opacity="0.6"/>
           <circle cx="730" cy="210" r="4"/>
         </g>
         <!-- signal trace -->
-        <g stroke="#5f7d9b" stroke-width="1.5" fill="none" opacity="0.8">
+        <g class="hero-static" stroke="#5f7d9b" stroke-width="1.5" fill="none" opacity="0.8">
           <path d="M120 470h180l14-36 16 72 14-54 12 30 14-12h120l16-24 14 48 14-30 12 6h120l14-18 16 36 14-24 12 6h150"/>
         </g>
-        <g stroke="#c8f04d" stroke-width="1.5" fill="none" opacity="0.7">
+        <g class="hero-static" stroke="#c8f04d" stroke-width="1.5" fill="none" opacity="0.7">
           <path d="M120 470h180l14-36 16 72 14-54 12 30 14-12" stroke-opacity="0.5"/>
         </g>
       </svg>
+      <canvas class="hero-canvas"></canvas>
     </div>
     <div class="hero-scrim" aria-hidden="true"></div>
     <div class="container hero-inner">
@@ -268,5 +269,6 @@ python -m anytimes</code></pre>
     <p class="footer-note">© 2026 ANYopenSoft. Open engineering software.</p>
   </div>
 </footer>
+<script src="hero.js?v=20261202" defer></script>
 </body>
 </html>
