@@ -10,6 +10,7 @@
 
   var hero = document.querySelector(".hero");
   var canvas = document.querySelector(".hero-canvas");
+  var toggle = document.querySelector(".hero-toggle");
   if (!hero || !canvas || !navigator.gpu) return;
 
   var SEG_U = 192;        // around the cylinder
@@ -52,6 +53,7 @@
     "  let col = mix(vec3f(0.37, 0.49, 0.61), vec3f(0.784, 0.941, 0.302), k);",
     "  var alpha = line * (0.62 + 0.38 * k) + 0.03 + 0.10 * k;",
     "  if (!front) { alpha = alpha * 0.35; }",
+    "  alpha = min(alpha, 1.0);",
     "  return vec4f(col * alpha, alpha);",
     "}"
   ].join("\n");
@@ -129,11 +131,16 @@
       if (!alive) return;
       alive = false;
       if (raf) cancelAnimationFrame(raf);
+      raf = 0;
       hero.classList.remove("hero-live");
+      if (toggle) toggle.hidden = true;
     }
 
     device.lost.then(stop);
-    device.addEventListener("uncapturederror", stop);
+    device.addEventListener("uncapturederror", function (event) {
+      event.preventDefault();
+      stop();
+    });
 
     device.pushErrorScope("validation");
 
@@ -211,6 +218,8 @@
 
     var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     var visible = true;
+    var paused = false;
+    var dirty = false;
     var sceneTime = 0;
     var lastFrame = 0;
     var dpr = 1;
@@ -220,10 +229,10 @@
       var limit = device.limits.maxTextureDimension2D;
       var w = Math.max(1, Math.min(limit, Math.round(canvas.clientWidth * dpr)));
       var h = Math.max(1, Math.min(limit, Math.round(canvas.clientHeight * dpr)));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
+      if (canvas.width === w && canvas.height === h) return false;
+      canvas.width = w;
+      canvas.height = h;
+      return true;
     }
 
     function draw(time) {
@@ -266,41 +275,86 @@
       device.queue.submit([encoder.finish()]);
     }
 
+    // Any failure while drawing ends the scene and brings the SVG back.
+    function safeDraw(time) {
+      if (!alive) return;
+      try {
+        draw(time);
+      } catch (err) {
+        stop();
+      }
+    }
+
+    function shownTime() {
+      return motion.matches ? STILL_TIME : sceneTime;
+    }
+
+    function onScreen() {
+      return visible && !document.hidden;
+    }
+
+    function running() {
+      return alive && onScreen() && !motion.matches && !paused;
+    }
+
     function frame(now) {
       raf = 0;
-      if (!alive) return;
+      if (!running()) return;
       if (now - lastFrame >= FRAME_MS - 1) {
         var dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
         lastFrame = now;
         sceneTime += dt;
-        draw(sceneTime);
+        safeDraw(sceneTime);
       }
       schedule();
-    }
-
-    function running() {
-      return alive && visible && !document.hidden && !motion.matches;
     }
 
     function schedule() {
       if (!raf && running()) raf = requestAnimationFrame(frame);
     }
 
+    // One place decides what happens after any state change. A frame that is
+    // owed (resize or motion preference changed while not animating) is drawn
+    // once, and only while the canvas can be seen.
     function refresh() {
       if (!alive) return;
+      if (toggle) {
+        toggle.hidden = motion.matches;
+        toggle.textContent = paused ? "Play animation" : "Pause animation";
+      }
       if (running()) {
+        dirty = false;
         lastFrame = 0;
         schedule();
-      } else {
-        if (raf) { cancelAnimationFrame(raf); raf = 0; }
-        if (motion.matches) draw(STILL_TIME);
+        return;
+      }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (dirty && onScreen()) {
+        dirty = false;
+        safeDraw(shownTime());
       }
     }
 
+    // First frame, checked before the SVG is replaced.
+    resize();
+    sceneTime = 2.0;
+    device.pushErrorScope("validation");
+    safeDraw(shownTime());
+    await device.queue.onSubmittedWorkDone();
+    var firstError = await device.popErrorScope();
+    if (firstError || !alive) { stop(); device.destroy(); return; }
+
+    hero.classList.add("hero-live");
+
     new ResizeObserver(function () {
-      if (!alive) return;
-      resize();
-      draw(motion.matches ? STILL_TIME : sceneTime);
+      if (!alive || !resize()) return;
+      dirty = true;
+      if (running()) {
+        dirty = false;
+        safeDraw(sceneTime);
+      } else {
+        refresh();
+      }
     }).observe(canvas);
 
     new IntersectionObserver(function (entries) {
@@ -309,16 +363,22 @@
     }).observe(canvas);
 
     document.addEventListener("visibilitychange", refresh);
-    motion.addEventListener("change", refresh);
+    motion.addEventListener("change", function () {
+      dirty = true;
+      refresh();
+    });
+    if (toggle) {
+      toggle.addEventListener("click", function () {
+        paused = !paused;
+        refresh();
+      });
+    }
 
-    resize();
-    sceneTime = motion.matches ? STILL_TIME : 2.0;
-    draw(sceneTime);
-    hero.classList.add("hero-live");
     refresh();
   }
 
   start().catch(function () {
     hero.classList.remove("hero-live");
+    if (toggle) toggle.hidden = true;
   });
 })();

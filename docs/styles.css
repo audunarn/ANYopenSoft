@@ -582,3 +582,28 @@ h1, h2 { overflow-wrap: break-word; }
 @media (prefers-reduced-motion: no-preference) {
   .hero-canvas { transition: opacity 0.6s ease; }
 }
+
+.hero-toggle {
+  position: absolute;
+  right: clamp(1.25rem, 5vw, 2.5rem);
+  bottom: 1rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  background: rgba(10, 15, 22, 0.7);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.hero-toggle:hover,
+.hero-toggle:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hero-toggle[hidden] { display: none; }
