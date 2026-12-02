@@ -116,12 +116,15 @@
     return { verts: verts, idx: idx };
   }
 
+  var teardown = null;   // set once a device exists
+
   async function start() {
     var adapter = await navigator.gpu.requestAdapter();
     if (!adapter) return;
     var device = await adapter.requestDevice();
     var context = canvas.getContext("webgpu");
     if (!context) { device.destroy(); return; }
+
 
     var format = navigator.gpu.getPreferredCanvasFormat();
     var alive = true;
@@ -139,6 +142,7 @@
       cleanup.length = 0;
       device.destroy();
     }
+    teardown = stop;
 
     device.lost.then(stop);
     device.addEventListener("uncapturederror", function (event) {
@@ -300,6 +304,14 @@
       return visible && !document.hidden;
     }
 
+    // The IntersectionObserver reports one frame late; this is the
+    // synchronous check used right before a draw.
+    function inView() {
+      var r = canvas.getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight &&
+             r.right > 0 && r.left < window.innerWidth;
+    }
+
     function running() {
       return alive && activated && onScreen() && !motion.matches && !paused;
     }
@@ -311,7 +323,7 @@
         var dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0;
         lastFrame = now;
         sceneTime += dt;
-        safeDraw(sceneTime);
+        if (inView()) safeDraw(sceneTime);
       }
       schedule();
     }
@@ -321,25 +333,32 @@
     }
 
     // First frame: drawn only once the canvas can be seen, and checked
-    // before the SVG is replaced.
+    // before the SVG is replaced. If the canvas was resized (or the motion
+    // preference changed) while the check was pending, the checked frame is
+    // no longer the one on the canvas, so the check is repeated.
     async function activate() {
       activating = true;
-      var ok = true;
-      resize();
-      device.pushErrorScope("validation");
-      safeDraw(shownTime());
-      try {
-        await device.queue.onSubmittedWorkDone();
-      } catch (err) {
-        ok = false;
-      }
-      try {
-        if (await device.popErrorScope()) ok = false;
-      } catch (err) {
-        ok = false;
+      for (;;) {
+        var ok = true;
+        resize();
+        device.pushErrorScope("validation");
+        safeDraw(shownTime());
+        try {
+          await device.queue.onSubmittedWorkDone();
+        } catch (err) {
+          ok = false;
+        }
+        try {
+          if (await device.popErrorScope()) ok = false;
+        } catch (err) {
+          ok = false;
+        }
+        if (!ok || !alive) { activating = false; stop(); return; }
+        if (!dirty) break;
+        // Owed again and no longer visible: a later refresh starts over.
+        if (!onScreen()) { activating = false; return; }
       }
       activating = false;
-      if (!ok || !alive) { stop(); return; }
       activated = true;
       hero.classList.add("hero-live");
       refresh();
@@ -386,34 +405,34 @@
     var resizeObserver = new ResizeObserver(function () {
       if (!alive || !resize()) return;
       dirty = true;
-      if (running()) {
+      if (running() && inView()) {
         safeDraw(sceneTime);   // redraw at once so a resize does not flash
       } else {
         refresh();
       }
     });
+    cleanup.push(function () { resizeObserver.disconnect(); });
     resizeObserver.observe(canvas);
 
     var intersectionObserver = new IntersectionObserver(function (entries) {
       visible = entries[entries.length - 1].isIntersecting;
       refresh();
     });
+    cleanup.push(function () { intersectionObserver.disconnect(); });
     intersectionObserver.observe(canvas);
 
-    document.addEventListener("visibilitychange", refresh);
-    motion.addEventListener("change", onMotionChange);
-    if (toggle) toggle.addEventListener("click", onToggle);
-
     cleanup.push(function () {
-      resizeObserver.disconnect();
-      intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", refresh);
       motion.removeEventListener("change", onMotionChange);
       if (toggle) toggle.removeEventListener("click", onToggle);
     });
+    document.addEventListener("visibilitychange", refresh);
+    motion.addEventListener("change", onMotionChange);
+    if (toggle) toggle.addEventListener("click", onToggle);
   }
 
   start().catch(function () {
+    if (teardown) teardown();
     hero.classList.remove("hero-live");
     if (toggle) toggle.hidden = true;
   });
