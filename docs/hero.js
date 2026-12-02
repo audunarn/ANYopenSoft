@@ -126,6 +126,7 @@
     var format = navigator.gpu.getPreferredCanvasFormat();
     var alive = true;
     var raf = 0;
+    var cleanup = [];
 
     function stop() {
       if (!alive) return;
@@ -134,6 +135,9 @@
       raf = 0;
       hero.classList.remove("hero-live");
       if (toggle) toggle.hidden = true;
+      for (var i = 0; i < cleanup.length; i++) cleanup[i]();
+      cleanup.length = 0;
+      device.destroy();
     }
 
     device.lost.then(stop);
@@ -214,12 +218,14 @@
     });
 
     var setupError = await device.popErrorScope();
-    if (setupError || !alive) { stop(); device.destroy(); return; }
+    if (setupError || !alive) { stop(); return; }
 
     var motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    var visible = true;
-    var paused = false;
-    var dirty = false;
+    var visible = false;      // set by the IntersectionObserver
+    var paused = false;       // set by the button
+    var dirty = true;         // a frame is owed; cleared only by a real draw
+    var activated = false;    // first frame validated, SVG replaced
+    var activating = false;
     var sceneTime = 0;
     var lastFrame = 0;
     var dpr = 1;
@@ -280,6 +286,7 @@
       if (!alive) return;
       try {
         draw(time);
+        dirty = false;
       } catch (err) {
         stop();
       }
@@ -294,7 +301,7 @@
     }
 
     function running() {
-      return alive && onScreen() && !motion.matches && !paused;
+      return alive && activated && onScreen() && !motion.matches && !paused;
     }
 
     function frame(now) {
@@ -313,68 +320,97 @@
       if (!raf && running()) raf = requestAnimationFrame(frame);
     }
 
-    // One place decides what happens after any state change. A frame that is
-    // owed (resize or motion preference changed while not animating) is drawn
-    // once, and only while the canvas can be seen.
+    // First frame: drawn only once the canvas can be seen, and checked
+    // before the SVG is replaced.
+    async function activate() {
+      activating = true;
+      var ok = true;
+      resize();
+      device.pushErrorScope("validation");
+      safeDraw(shownTime());
+      try {
+        await device.queue.onSubmittedWorkDone();
+      } catch (err) {
+        ok = false;
+      }
+      try {
+        if (await device.popErrorScope()) ok = false;
+      } catch (err) {
+        ok = false;
+      }
+      activating = false;
+      if (!ok || !alive) { stop(); return; }
+      activated = true;
+      hero.classList.add("hero-live");
+      refresh();
+    }
+
+    // The one place that decides what happens after any state change.
+    // Nothing is submitted while the canvas cannot be seen; a frame owed from
+    // a resize or a changed motion preference stays owed until it is drawn.
     function refresh() {
       if (!alive) return;
       if (toggle) {
-        toggle.hidden = motion.matches;
+        toggle.hidden = !activated || motion.matches;
         toggle.textContent = paused ? "Play animation" : "Pause animation";
       }
+      if (!onScreen()) {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        return;
+      }
+      if (!activated) {
+        if (!activating) activate();
+        return;
+      }
       if (running()) {
-        dirty = false;
         lastFrame = 0;
         schedule();
         return;
       }
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      if (dirty && onScreen()) {
-        dirty = false;
-        safeDraw(shownTime());
-      }
+      if (dirty) safeDraw(shownTime());
     }
 
-    // First frame, checked before the SVG is replaced.
-    resize();
+    function onMotionChange() {
+      dirty = true;
+      refresh();
+    }
+
+    function onToggle() {
+      paused = !paused;
+      refresh();
+    }
+
     sceneTime = 2.0;
-    device.pushErrorScope("validation");
-    safeDraw(shownTime());
-    await device.queue.onSubmittedWorkDone();
-    var firstError = await device.popErrorScope();
-    if (firstError || !alive) { stop(); device.destroy(); return; }
 
-    hero.classList.add("hero-live");
-
-    new ResizeObserver(function () {
+    var resizeObserver = new ResizeObserver(function () {
       if (!alive || !resize()) return;
       dirty = true;
       if (running()) {
-        dirty = false;
-        safeDraw(sceneTime);
+        safeDraw(sceneTime);   // redraw at once so a resize does not flash
       } else {
         refresh();
       }
-    }).observe(canvas);
+    });
+    resizeObserver.observe(canvas);
 
-    new IntersectionObserver(function (entries) {
+    var intersectionObserver = new IntersectionObserver(function (entries) {
       visible = entries[entries.length - 1].isIntersecting;
       refresh();
-    }).observe(canvas);
+    });
+    intersectionObserver.observe(canvas);
 
     document.addEventListener("visibilitychange", refresh);
-    motion.addEventListener("change", function () {
-      dirty = true;
-      refresh();
-    });
-    if (toggle) {
-      toggle.addEventListener("click", function () {
-        paused = !paused;
-        refresh();
-      });
-    }
+    motion.addEventListener("change", onMotionChange);
+    if (toggle) toggle.addEventListener("click", onToggle);
 
-    refresh();
+    cleanup.push(function () {
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", refresh);
+      motion.removeEventListener("change", onMotionChange);
+      if (toggle) toggle.removeEventListener("click", onToggle);
+    });
   }
 
   start().catch(function () {
