@@ -270,7 +270,7 @@ a { color: var(--accent); }
 .product-figure { grid-column: 1 / -1; }
 
 /* Grid items may shrink below their content, so a long command line
-   scrolls inside its box instead of widening the page. */
+   cannot widen the page. */
 .product > * { min-width: 0; }
 
 .product-copy .feature-list { margin-bottom: 0; }
@@ -327,7 +327,7 @@ a { color: var(--accent); }
 .capability-row {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
   gap: 1.25rem;
   margin: 3rem 0 0;
   padding: 0;
@@ -500,7 +500,9 @@ html { scroll-padding-top: 5rem; }
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 2px;
-  overflow-x: auto;
+  /* Long commands wrap; there is no scroll box to reach by keyboard. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-family: Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace;
   font-size: 0.85rem;
   line-height: 1.7;
@@ -536,8 +538,11 @@ html { scroll-padding-top: 5rem; }
 
 .capability a { text-underline-offset: 0.15em; }
 
-/* Phone header: one row, mark only; the link keeps its accessible name. */
-.site-header .nav-list { flex-wrap: nowrap; }
+/* Phone header: mark only, so the navigation fits on one row at the default
+   text size; the link keeps its accessible name. With enlarged text the
+   navigation wraps instead of leaving the screen. */
+.site-header .header-inner { flex-wrap: wrap; }
+.site-header .nav-list { justify-content: flex-end; }
 
 @media (max-width: 30rem) {
   .site-header .brand-name {
@@ -548,4 +553,10 @@ html { scroll-padding-top: 5rem; }
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Very narrow or strongly enlarged text: the header may need two rows, so it
+   scrolls away with the page instead of covering it. */
+@media (max-width: 20rem) {
+  .site-header { position: static; }
 }
